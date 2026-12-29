@@ -66,7 +66,8 @@ the console.
 | Step | Details |
 |---|---|
 | Calibration | Each amplifier's overscan is fit along the rows and subtracted, then the frame is trimmed and converted to electrons with that amplifier's gain. The master bias is a clipped median. The flats are bias-subtracted, scaled by their medians and median-combined; dividing by a 5×5 smoothed copy gives the pixel-to-pixel flat. The flat is set to 1 in the rows crossed by the grating's zeroth order, which are found automatically (`[flat]`). Master calibrations are saved in `calib/` and rebuilt when the input frames or settings change. |
-| Cosmic rays | L.A.Cosmic on each 2D frame (`[cosmic_rays]`). |
+| Amplifier step | The second amplifier reads lower than the first by an amount that grows with the sky level (~10 e⁻ at 45 e⁻ of sky, ~30 e⁻ at 170 e⁻). The step is measured in each frame as a function of sky level and removed; otherwise a background window that crosses the boundary biases the sky under the star. The log gives its size; `[detector] level_amps = false` turns this off. |
+| Cosmic rays | L.A.Cosmic on each 2D frame (`[cosmic_rays]`), given the local sky (a running median along each row) as its background so that night-sky lines aren't taken for cosmic rays. |
 | Trace | The star nearest the slit center is traced (see [Choosing the star](#choosing-the-star-in-the-slit)). Coarse peak tracking, Gaussian fits per row, then a clipped polynomial (`[trace]`). |
 | Extraction | Sky fit per row across both background windows. Optimal extraction (Horne 1986) uses a smoothed data-derived profile and outlier rejection; boxcar is also available. Errors come from a per-pixel variance image (Poisson + read noise, through the flat). See `[extraction]`. |
 | Wavelength calibration | The arc is extracted along each frame's trace and its lines are found and centroided. Features much wider or narrower than a typical line (ghosts, blends) and lines on the wing of a much brighter line are left out. They are identified against NIST line lists starting from a stored reference solution, then fit with a clipped polynomial (order chosen automatically by default). Night-sky lines are measured to check flexure, which can be reported or corrected. A heliocentric correction is applied to each frame from its header. See `[wavecal]`. |
@@ -289,15 +290,15 @@ written to `tests/regression/runs/`.
 - The [O I] 5577 Å sky line comes out 0.4–0.6 Å below the 6300/6364 Å lines on both test
   nights (argon and krypton arcs), which points at the sky-line measurement, not the arc
   solution. The flexure check uses the median of the lines and defaults to report-only.
-- Bright night-sky lines (e.g. [O I] 5577 Å, Na D) can leave residuals in the extracted
-  spectrum, mainly for faint, sky-dominated targets: up to ~10σ at 5577 Å on the 2.1″-slit
-  test night (J0543), ~4σ on the 0.87″ night. Ruled out as the main cause: the curvature of
-  the lines across the slit (measured from the arc; sampling the background along it didn't
-  help) and the slit illumination (5577 Å is flat along the slit to 0.3%).
-  `[extraction] sky_order = 2` removes most of the 5577 Å residual but costs 6–18% S/N.
-  Not yet explained: a step in the sky level at the amplifier boundary (column 512), which
-  the right-hand background window crosses when the trace is near column 480, about
-  −25 e⁻ on the J0543 frames (sky ~130–190 e⁻).
+- The [O I] 5577 Å sky line can leave residuals of up to ~14σ in the extracted spectrum,
+  mainly for faint, sky-dominated targets. Ruled out as the main cause: cosmic-ray cleaning,
+  the curvature of the lines across the slit (measured from the arc; sampling the background
+  along it didn't help) and the slit illumination (5577 Å is flat along the slit to 0.3%).
+  `[extraction] sky_order = 2` removed most of it in an earlier test but cost 6–18% S/N.
+- The origin of the step between the amplifiers isn't known; it is measured and removed
+  empirically. It can't be measured if a star covers the boundary (KARP then logs a warning).
+- With only two frames, the combination can't reject outliers, so a cosmic ray left in one
+  frame stays in the combined spectrum.
 - The arc and sky line-finding windows are set in binned pixels. Their right size depends
   on the line width, which depends on the slit as much as on the binning. They work at 2×1
   with the 0.87″ slit and at 2×2 with the 2.1″ slit.

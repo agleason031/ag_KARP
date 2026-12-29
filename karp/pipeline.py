@@ -27,7 +27,7 @@ from astropy.stats import mad_std
 from astropy.table import Table
 
 from . import detector, fluxcal, wavecal
-from .calibration import load_arc, load_frame
+from .calibration import amplifier_edges, clean_cosmic_rays, level_amplifiers, load_arc, load_frame
 from .combine import Combined, combine_frames, snr_in
 from .extract import extract, variance_image
 from .normalize import fit_continuum
@@ -135,7 +135,9 @@ class ObjectReduction:
         self.trace_start, self.trace_start_from = self.configured_trace_start()
 
         with fits.open(group.science[min(group.science)]) as hdul:
-            log.info(detector.describe(detector.frame_geometry(hdul[0].header, self.det)))
+            geometry = detector.frame_geometry(hdul[0].header, self.det)
+            log.info(detector.describe(geometry))
+        self.amp_edges = amplifier_edges(geometry)
         log.info(f"Binning {binx}x{biny} ({arcsec_per_col:.3f}\"/column): aperture {2 * self.aperture_half + 1} "
                  f"columns, buffer {self.buffer_cols}, background {self.background_cols} per side; profile window "
                  f"{self.profile_window} rows")
@@ -277,11 +279,21 @@ class ObjectReduction:
         flat_fielded = np.asarray(ccdproc.subtract_bias(raw, bias).data) / flat
         image = flat_fielded
         det = self.cfg["detector"]
+        binx = self.binning[0]
+        if det["level_amps"]:
+            _, sources = find_slit_sources(image, self.binning)
+            image, steps = level_amplifiers(image, self.amp_edges, [c for c, _ in sources],
+                                            width=detector.to_binned(40, binx, minimum=10),
+                                            star_margin=detector.to_binned(24, binx))
+            for edge, step in steps.items():
+                if step is None:
+                    log.warning(f"WARNING: frame {frame}: a star covers the amplifier boundary at column {edge}; "
+                                f"the step in the sky there was not removed")
+                else:
+                    log.info(f"Amplifier step at column {edge}: {step:+.1f} e- (median), removed")
         if self.cfg["cosmic_rays"]["enabled"]:
-            # Data are in electrons and still include sky, as L.A.Cosmic's noise model expects
-            image, cr_mask = ccdproc.cosmicray_lacosmic(
-                image, sigclip=self.cfg["cosmic_rays"]["sigclip"], gain=1.0, readnoise=det["readnoise"],
-                satlevel=det["full_well"], verbose=False)
+            image, cr_mask = clean_cosmic_rays(image, self.cfg["cosmic_rays"]["sigclip"], det["readnoise"],
+                                               det["full_well"], detector.to_binned(201, binx, odd=True))
             log.info(f"Cosmic rays: {int(cr_mask.sum())} pixels cleaned in image {frame}")
         if self.verbose:
             CCDData(flat_fielded, unit="electron").write(self.out.frame_file(frame, "image.fits"), overwrite=True)

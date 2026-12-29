@@ -59,6 +59,7 @@ gain = [0.6, 0.6]       # e-/DN (spec sheet)
 readnoise = 5.7         # e-
 full_well = 150000.0    # e-
 overscan_order = 3
+level_amps = true       # remove the step in the sky level where the amplifiers meet
 
 [flat]
 # The grating's zeroth order crosses the slit as a bright band in the flat-lamp frames;

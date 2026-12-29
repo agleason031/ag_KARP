@@ -62,6 +62,72 @@ def load_frame(path, det):
     return overscan_trim(CCDData.read(path, unit="adu"), det)
 
 
+def amplifier_edges(geom):
+    """Columns of a trimmed frame where one amplifier's data end and the next one's begin."""
+    spans = sorted(geom["amp_data"])
+    return [c1 for (_, c1), (n0, _) in zip(spans, spans[1:]) if n0 == c1]
+
+
+def _step_vs_level(level, step, n_bins=24, min_rows=3):
+    """
+    The step as a function of the sky level: medians of the rows in bins of log level,
+    interpolated back to every row. The continuum sets the faint bins and the night-sky
+    lines the bright ones; the few rows beyond the last usable bin get that bin's value.
+    """
+    x = np.log(np.maximum(level, 1.0))
+    index = np.digitize(x, np.linspace(x.min(), x.max(), n_bins + 1)[1:-1])
+    bins = [index == k for k in range(n_bins) if (index == k).sum() >= min_rows]
+    if not bins:
+        return np.full(len(step), np.median(step))
+    return np.interp(x, [np.median(x[b]) for b in bins], [np.median(step[b]) for b in bins])
+
+
+def level_amplifiers(image, edges, stars=(), width=20, star_margin=12):
+    """
+    Remove the step in the sky level where two amplifiers meet. On KOSMOS the second
+    amplifier reads lower by an amount that grows with the sky level (about 10 e- at 45 e-
+    of sky, 30 e- at 170 e-, 65 e- at 1000 e-), which the overscan and bias don't remove;
+    a background window that crosses it would bias the sky under the star.
+
+    In each row the step is the difference between the medians of `width` columns on each
+    side of the edge, leaving out columns within `star_margin` of a star (stars: columns).
+    That is noisy, so it is modelled as a function of the row's sky level (_step_vs_level)
+    and the model is subtracted from every column of the amplifier on the right.
+    Returns (levelled image, {edge: median step in e-, or None if it couldn't be measured}).
+    """
+    out = np.array(image, dtype=float)
+    cols = np.arange(out.shape[1])
+    clear = np.ones(len(cols), dtype=bool)
+    for star in stars:
+        clear &= np.abs(cols - star) > star_margin
+    bounds = [*edges, out.shape[1]]
+    steps = {}
+    for edge, end in zip(edges, bounds[1:]):
+        left = clear & (cols >= edge - width) & (cols < edge)
+        right = clear & (cols >= edge) & (cols < edge + width)
+        if min(left.sum(), right.sum()) < 5:
+            steps[edge] = None
+            continue
+        lo, hi = np.nanmedian(out[:, left], axis=1), np.nanmedian(out[:, right], axis=1)
+        # The mean of the two sides: its noise doesn't correlate with that of their difference
+        model = _step_vs_level((lo + hi) / 2, hi - lo)
+        out[:, edge:end] -= model[:, None]
+        steps[edge] = float(np.median(model))
+    return out, steps
+
+
+def clean_cosmic_rays(image, sigclip, readnoise, full_well, sky_window=101):
+    """
+    L.A.Cosmic on a frame in electrons that still includes the sky. The sky (a running
+    median of `sky_window` columns along each row, much wider than a star) is given to it
+    as the background, so that the sharp edges of night-sky lines aren't taken for cosmic
+    rays; it still counts in the noise. Returns (cleaned image, mask of cleaned pixels).
+    """
+    sky = median_filter(image, size=(1, sky_window), mode="nearest")
+    return ccdproc.cosmicray_lacosmic(image, sigclip=sigclip, gain=1.0, readnoise=readnoise,
+                                      satlevel=full_well, inbkg=sky.astype(np.float32), verbose=False)
+
+
 def load_arc(paths, det):
     """
     Arc image from one or more arc frames: frames with the same lamps on are

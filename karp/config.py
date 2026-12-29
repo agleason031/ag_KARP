@@ -67,6 +67,7 @@ DEFAULTS = {
         "readnoise": 5.7, # e- (spec sheet: 6)
         "full_well": 150000.0, # e-
         "overscan_order": 3, # Chebyshev order of the overscan fit along rows
+        "level_amps": True, # Remove the step in the sky level where the amplifiers meet
     },
     "flat": {
         # The zeroth order of the grating crosses the slit as a bright band in the flat-lamp
