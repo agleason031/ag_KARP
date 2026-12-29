@@ -85,7 +85,7 @@ def load_reference(disperser, path=None):
         raise FileNotFoundError(
             f"No reference wavelength solution for disperser {disperser!r} ({path}). "
             "Make one from a table of identified arc lines with scripts/make_wavecal_reference.py "
-            "(see the README, 'Wavelength calibration data'), or set [wavecal] reference.")
+            "(see docs/calibration-data.md, 'Adding a grating'), or set [wavecal] reference.")
     with open(path) as f:
         ref = json.load(f)
     ref["path"] = path

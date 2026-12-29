@@ -1,6 +1,6 @@
 """
 Make a reference wavelength solution for a grating (karp/data/wavecal/kosmos_<disperser>.json)
-from a table of identified arc lines: a KARP wavecal table (diagnostics/frame_<n>/<obj>_wavecal_<n>.txt)
+from a table of identified arc lines: a KARP wavecal table (diagnostics/frame_<n>/wavecal_lines.txt)
 or any table with columns row, wavelength, -, -, -, used (1 = use the line).
 
     python scripts/make_wavecal_reference.py TABLE --disperser red --binning-y 1 --order 5 \\
