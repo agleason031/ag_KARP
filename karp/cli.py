@@ -18,7 +18,6 @@ import traceback
 import warnings
 from datetime import timedelta
 
-import numpy as np
 from astropy import log as astropy_log
 
 from . import __version__, calibration, fluxcal
@@ -26,6 +25,7 @@ from .config import ConfigError, load_config
 from .discover import discover
 from .pipeline import ObjectReduction, OutputPaths
 from .plots import Plotter
+from .sound import play_finish_sound
 
 # All KARP messages go through this logger: INFO and up to the console (DEBUG too with
 # verbose = true), and everything to KARP_log.txt in each object's folder
@@ -35,20 +35,6 @@ log = logging.getLogger("karp")
 def _log_warning(message, category, filename, lineno, file=None, line=None):
     """Python warnings during a run go to the log at DEBUG (KARP_log.txt; console only with verbose)."""
     log.debug(f"{category.__name__}: {message} ({filename}:{lineno})")
-
-
-def play_finish_sound():
-    """Play two short tones (777 Hz then 600 Hz) to signal KARP has finished."""
-    import pygame # Imported here so pygame only touches the audio device when sound is on
-
-    duration = 0.07 # seconds
-    sample_rate = 44100
-    pygame.mixer.init(frequency=sample_rate, size=-16, channels=1)
-    t = np.linspace(0, duration, int(sample_rate * duration), endpoint=False)
-    for freq in (777, 600): # Hz
-        audio = np.int16(np.sin(2 * np.pi * freq * t) * 32767).tobytes()
-        pygame.mixer.Sound(buffer=audio).play()
-        pygame.time.delay(int(duration * 1000)) # wait for playback to finish
 
 
 def setup_console_log(verbose):

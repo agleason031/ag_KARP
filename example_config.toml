@@ -155,4 +155,4 @@ sky_lines = [5577.338, 6300.304, 6363.776]
 
 [output]
 verbose = false
-sound = false   # play a short tone when KARP finishes
+sound = false   # play a splash (a fish breaking the surface) when KARP finishes

@@ -20,6 +20,7 @@ karp/                   the package
   fluxcal.py            sensitivity function and flux calibration
   regions.py            line masks and spline knots, shared by the two above
   plots.py              all plots
+  sound.py              the splash played when KARP finishes
   paths.py              location of karp/data/
   data/                 line lists, wavelength references, masks, standards, extinction
 scripts/                fetch_calspec.py, make_wavecal_reference.py

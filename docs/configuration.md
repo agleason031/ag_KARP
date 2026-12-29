@@ -22,7 +22,7 @@ The settings used in each run are saved in the object's `KARP_run_info.txt`.
 | Mask broad lines in the continuum fit | `[normalization] extra_mask = [[4800, 4920]]` |
 | See the effect of each frame on the S/N | `[combine] jackknife = true` |
 | Get more plots and intermediate files | `[output] verbose = true` |
-| Hear a tone when KARP finishes | `[output] sound = true` (needs `pygame`) |
+| Hear a fish splash when KARP finishes | `[output] sound = true` (needs `pygame`) |
 
 ## Units and binning
 

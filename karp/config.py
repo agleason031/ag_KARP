@@ -163,7 +163,7 @@ DEFAULTS = {
     },
     "output": {
         "verbose": False, # Extra diagnostics, plots and intermediate files
-        "sound": False, # Play a short tone when KARP finishes
+        "sound": False, # Play a splash (a fish breaking the surface) when KARP finishes
     },
 }
 
